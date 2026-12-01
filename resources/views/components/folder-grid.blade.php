@@ -14,12 +14,13 @@
         </div>
     </div>
 
-    <ul x-bind:data-view="view" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 data-[view=list]:grid-cols-1 data-[view=list]:gap-2">
+    {{-- Grid: a large image with the name under it, like a file explorer. List: a small image beside the name. --}}
+    <ul x-bind:data-view="view" class="group grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 data-[view=list]:grid-cols-1 data-[view=list]:gap-2">
         @foreach ($folders as $folder)
             <li>
-                <a href="{{ route('folders.show', $folder) }}" class="flex h-full items-center gap-3 rounded-lg border border-zinc-200 p-3 hover:border-accent dark:border-zinc-700">
-                    <img src="{{ $folder->imageUrl() }}" alt="" class="size-10 shrink-0 rounded object-contain" loading="lazy">
-                    <span class="min-w-0 font-medium break-words">{{ $folder->name }}</span>
+                <a href="{{ route('folders.show', $folder) }}" class="flex h-full flex-col items-center gap-2 rounded-lg border border-zinc-200 p-3 text-center hover:border-accent group-data-[view=list]:flex-row group-data-[view=list]:gap-3 group-data-[view=list]:text-left dark:border-zinc-700">
+                    <img src="{{ $folder->imageUrl() }}" alt="" class="size-16 shrink-0 rounded object-contain group-data-[view=list]:size-10 sm:size-20" loading="lazy">
+                    <span class="w-full min-w-0 font-medium break-words group-data-[view=list]:w-auto">{{ $folder->name }}</span>
                 </a>
             </li>
         @endforeach

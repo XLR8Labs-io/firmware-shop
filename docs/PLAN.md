@@ -201,6 +201,7 @@ _(Claude Code: record changes to this plan here.)_
     - **Queue and scheduler:** the same cron job starts `queue:work --stop-when-empty --max-time=50` in the background and then runs `schedule:run`.
     - **Queue retry window:** the database queue's `retry_after` default is raised from 90 to 3700 seconds. With several short-lived workers, a job that runs past `retry_after` (a Drive import may take up to an hour) would otherwise be taken over by another worker while still running.
     - **Server commands:** with no shell, `deploy/artisan.sh` asks the cron job to run one of a short list of artisan commands, such as `app:make-admin`, and prints the output. Anything else is refused.
+    - **`short_open_tag` is on** in the host's PHP. Blade separates template text from code with PHP's own tokenizer, so a literal `<?xml` in a view was read as code and left uncompiled, and the sitemap and RSS feed returned 500. The XML declarations are now built as `'<'.'?xml …'`, and a test keeps short `<?` tags out of every view.
     - **Still to check on the live server:** whether LiteSpeed streams `/dl` responses or buffers them, and how many downloads at once the account's CloudLinux entry-process limit allows. Each running download holds one of those processes.
 
 ---

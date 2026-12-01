@@ -5,6 +5,7 @@ use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\Finder\SplFileInfo;
 
 beforeEach(function () {
     Queue::fake();
@@ -27,6 +28,16 @@ test('in production, an unexpected error alerts the admins once an hour, not on 
 
     Queue::assertPushed(SendAdminAlert::class, 1);
     Queue::assertPushed(SendAdminAlert::class, fn (SendAdminAlert $job): bool => str_contains($job->message, 'Payment table is locked'));
+});
+
+test('no view contains a short "<?" tag, which hosts with short_open_tag on would run as PHP', function () {
+    $views = collect(File::allFiles(resource_path('views')))
+        ->filter(fn (SplFileInfo $view): bool => preg_match('/<\?(?!php\b|=)/', $view->getContents()) === 1)
+        ->map(fn (SplFileInfo $view): string => $view->getRelativePathname())
+        ->values()
+        ->all();
+
+    expect($views)->toBe([]);
 });
 
 test('outside production, errors are only logged', function () {

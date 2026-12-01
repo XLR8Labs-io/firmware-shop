@@ -195,6 +195,13 @@ _(Claude Code: record changes to this plan here.)_
 74. **Not done here, and why:**
     - **Load test of `/dl`:** it needs the real Drive and server, so it can't be done here. Before launch, on the production server, request a download link and run, for example, `hey -n 200 -c 20 https://<site>/dl/<token>/<file>` from up to 3 IPs (the per-link limit). Watch PHP-FPM's busy workers, memory and the time to first byte.
     - **nginx `X-Accel-Redirect` streaming:** the plan says to do this only if load requires it, so it waits for that load test. If downloads tie up all PHP-FPM workers, add it then.
+75. **Hosting is cPanel shared hosting, not a VPS (§14).** The owner bought a cPanel account (CloudLinux, LiteSpeed, PHP 8.5 through MultiPHP, MariaDB 10.11). It has no SSH and no Supervisor, so:
+    - **Database:** production runs MariaDB 10.11 rather than MySQL 8, with `DB_CONNECTION=mariadb`. Local development already uses MariaDB, and CI keeps testing MySQL 8.
+    - **Deploys go over FTPS.** `deploy/release.sh` builds the committed code here, including `composer install --no-dev` and the Vite build, so the server needs neither Composer nor Node. It uploads one archive, which `deploy/server.sh` installs from a cron job that runs every minute. That job unpacks the release, backs up the database, migrates, caches and switches `current` atomically, and keeps three releases. `~/public_html` is a symlink to `it-firmware/current/public`; cPanel's PHP handler and ini lines are carried into each release, so the PHP version chosen in cPanel stays.
+    - **Queue and scheduler:** the same cron job starts `queue:work --stop-when-empty --max-time=50` in the background and then runs `schedule:run`.
+    - **Queue retry window:** the database queue's `retry_after` default is raised from 90 to 3700 seconds. With several short-lived workers, a job that runs past `retry_after` (a Drive import may take up to an hour) would otherwise be taken over by another worker while still running.
+    - **Server commands:** with no shell, `deploy/artisan.sh` asks the cron job to run one of a short list of artisan commands, such as `app:make-admin`, and prints the output. Anything else is refused.
+    - **Still to check on the live server:** whether LiteSpeed streams `/dl` responses or buffers them, and how many downloads at once the account's CloudLinux entry-process limit allows. Each running download holds one of those processes.
 
 ---
 

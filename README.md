@@ -76,12 +76,31 @@ Set `TELEGRAM_BOT_TOKEN` (from @BotFather) and `TELEGRAM_ADMIN_CHAT_ID` to recei
 
 ## Deployment
 
-Not deployed yet. The target is an Ubuntu VPS with nginx, PHP-FPM, MySQL 8, Supervisor for the queue worker and a cron entry for the scheduler. Downloads stream through the server, so turn off response buffering for `/dl` (`fastcgi_buffering off` in nginx, `output_buffering` off in PHP). See PLAN.md §14 for details.
+The site runs on cPanel shared hosting (LiteSpeed, PHP 8.5, MariaDB 10.11), which has no SSH. Deploys go over encrypted FTP, and a cron job on the server installs them (PLAN.md Deviations #75).
+
+**One-time setup**
+
+1. Put the deploy FTP account's password in `~/.config/it-firmware/ftp-password` (`chmod 600`). The account and server are set in `deploy/lib.sh`.
+2. Write the production `.env` to `~/.config/it-firmware/production.env` (`chmod 600`). The first deploy uploads it as the server's `.env`. Later deploys never overwrite it, so change settings on the server with cPanel's File Manager (`it-firmware/shared/.env`), then redeploy so the config cache is rebuilt. Keep a copy of `APP_KEY` somewhere safe: without it, two-factor secrets can't be read.
+3. In cPanel → Cron Jobs, add one job that runs every minute:
+
+    ```
+    * * * * * /bin/bash $HOME/it-firmware/server.sh >/dev/null 2>&1
+    ```
+
+    It installs uploaded releases, runs Laravel's scheduler and starts a short-lived queue worker.
+
+**Deploying**
+
+Commit, then run `deploy/release.sh`. It builds the committed code on your computer, uploads it and waits for the server to install it, which takes up to a minute. Before migrating, the server backs up the database. If a migration fails, the previous release stays live. The last three releases are kept in `it-firmware/releases`.
+
+To run an artisan command on the server, use `deploy/artisan.sh`, for example `deploy/artisan.sh app:make-admin you@example.com`. Only the commands listed in `deploy/server.sh` are allowed. The server's logs are `it-firmware/deploy.log`, `it-firmware/artisan.log` and `it-firmware/shared/storage/logs/`.
 
 In production:
 
 - Set `APP_ENV=production` and `APP_DEBUG=false`, and `LOG_STACK=daily` so logs rotate.
 - **Backups:** the scheduler runs `php artisan app:backup-database` every night at 03:30. It saves a gzipped database dump in `storage/app/private/backups/` and keeps 14 days. `mysqldump` must be installed. Copy that folder off the server every day, for example with rclone to cloud storage, together with `.env` and the Google service account key. A backup that stays on the server is lost with it.
 - **Error alerts:** with Telegram set up, unexpected server errors are sent to the admins' chat, at most once an hour for the same error. The full details are in `storage/logs`.
-- **HTTPS:** add HSTS in nginx (`add_header Strict-Transport-Security "max-age=31536000" always;`) once HTTPS works. The app already sets the other security headers.
-- **Before launch,** load-test a real download link and check that PHP-FPM keeps enough free workers (PLAN.md Deviations #74).
+- **HTTPS:** cPanel's AutoSSL provides the certificate. The app already sets the other security headers.
+- **Uploads:** raise `upload_max_filesize` and `post_max_size` in cPanel → MultiPHP INI Editor. The host's default of 2 MB is too small for cover images. The next deploy carries the new values over.
+- **Before launch,** load-test a real download link. Check that LiteSpeed streams it rather than buffering it, and that enough downloads can run at once within the account's limits (PLAN.md Deviations #74 and #75).

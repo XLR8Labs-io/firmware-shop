@@ -1,5 +1,10 @@
 # Changelog
 
+## 1 December 2026
+
+- The site can now be put live on the store's cPanel hosting. A new version is installed from the developer's computer in one step. The database is backed up before every update, and if an update goes wrong, the site keeps running the previous version.
+- A long Google Drive import can no longer be started twice by accident while it is still running.
+
 ## 27 November 2026
 
 - Admins can ban a customer with a reason. A banned customer can still sign in and see their wallet, but cannot buy or download files, and download links they already have stop working. They see the reason on their dashboard and on file pages. Bans can be lifted.

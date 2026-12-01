@@ -17,7 +17,10 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOME_DIR="$(dirname "$ROOT")"
-PHP=${DEPLOY_PHP:-/opt/cpanel/ea-php85/root/usr/bin/php}
+# Command-line PHP matching the version chosen for the site in cPanel's MultiPHP Manager (its handler line in the
+# live .htaccess), so cron and the website always run the same PHP.
+site_php_version=$(grep -ohE 'ea-php[0-9]+' "$HOME_DIR/public_html/.htaccess" "$ROOT/shared/htaccess-cpanel" 2> /dev/null | head -1)
+PHP=${DEPLOY_PHP:-/opt/cpanel/${site_php_version:-ea-php85}/root/usr/bin/php}
 KEEP_RELEASES=3
 ALLOWED_COMMANDS=" about migrate:status app:make-admin queue:failed queue:retry optimize:clear down up "
 

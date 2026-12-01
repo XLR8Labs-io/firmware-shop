@@ -12,7 +12,7 @@
         </div>
 
         @if ($subfolders->isNotEmpty())
-            <x-folder-grid :folders="$subfolders" />
+            <x-folder-grid :folders="$subfolders" :heading="__('Folders')" />
         @endif
 
         @if ($products->isNotEmpty() || request()->has('sort'))

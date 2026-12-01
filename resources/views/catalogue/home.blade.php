@@ -47,10 +47,7 @@
         @endif
 
         @if ($brands->isNotEmpty())
-            <section aria-labelledby="brands-heading" class="space-y-4">
-                <h2 id="brands-heading" class="text-lg font-semibold">{{ __('Brands') }}</h2>
-                <x-folder-grid :folders="$brands" />
-            </section>
+            <x-folder-grid :folders="$brands" :heading="__('Brands')" />
         @endif
 
         @if ($announcements->isNotEmpty())

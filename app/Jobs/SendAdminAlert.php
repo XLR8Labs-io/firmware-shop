@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\SiteSettings;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
@@ -50,8 +51,9 @@ class SendAdminAlert implements ShouldQueue
 
     public function handle(): void
     {
-        $botToken = config('services.telegram.bot_token');
-        $chatId = config('services.telegram.admin_chat_id');
+        $settings = app(SiteSettings::class);
+        $botToken = $settings->telegramBotToken();
+        $chatId = $settings->telegramAdminChatId();
 
         if (blank($botToken) || blank($chatId)) {
             return;

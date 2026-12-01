@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\CryptoNetwork;
 use App\Enums\MfsMethod;
 use App\Models\Setting;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Site-wide settings that admins edit in the panel.
@@ -17,6 +20,11 @@ use Illuminate\Support\Facades\Cache;
 class SiteSettings
 {
     private const string CACHE_KEY = 'site-settings';
+
+    /**
+     * Keys and passwords. They are stored encrypted and never sent back to the admin form.
+     */
+    public const array SECRETS = ['trongrid_api_key', 'google_service_account_json', 'telegram_bot_token', 'piprapay_api_key'];
 
     /**
      * @var array<string, string|null>|null
@@ -84,6 +92,93 @@ class SiteSettings
         ];
     }
 
+    /**
+     * Decrypts one of the SECRETS, or returns null when it isn't set (or was encrypted with another APP_KEY).
+     */
+    public function secret(string $name): ?string
+    {
+        $value = $this->filled($name);
+
+        if ($value === null) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            return null;
+        }
+    }
+
+    /**
+     * The store's receiving address on a network: the admin setting, else the .env value.
+     */
+    public function cryptoAddress(CryptoNetwork $network): ?string
+    {
+        $address = $this->filled("{$network->value}_address") ?? $this->configString("crypto.networks.{$network->value}.address");
+
+        if ($address === null) {
+            return null;
+        }
+
+        // BSC logs carry lower-case addresses, so compare in lower case.
+        return $network === CryptoNetwork::Bep20 ? strtolower($address) : $address;
+    }
+
+    public function tronGridApiKey(): ?string
+    {
+        return $this->secret('trongrid_api_key') ?? $this->configString('crypto.networks.trc20.api_key');
+    }
+
+    /**
+     * @return numeric-string
+     */
+    public function cryptoMinimumUsd(): string
+    {
+        $minimum = $this->filled('crypto_min_usd') ?? config('crypto.min_deposit');
+
+        if (is_int($minimum)) {
+            $minimum = (string) $minimum;
+        }
+
+        return is_string($minimum) && is_numeric($minimum) && bccomp($minimum, '0', 2) > 0 ? bcadd($minimum, '0', 2) : '5.00';
+    }
+
+    /**
+     * The service account key as JSON, when it was pasted into the admin settings.
+     */
+    public function googleServiceAccountJson(): ?string
+    {
+        return $this->secret('google_service_account_json');
+    }
+
+    public function googleSharedDriveId(): ?string
+    {
+        return $this->filled('google_shared_drive_id') ?? $this->configString('services.google_drive.shared_drive_id');
+    }
+
+    public function telegramBotToken(): ?string
+    {
+        return $this->secret('telegram_bot_token') ?? $this->configString('services.telegram.bot_token');
+    }
+
+    public function telegramAdminChatId(): ?string
+    {
+        return $this->filled('telegram_admin_chat_id') ?? $this->configString('services.telegram.admin_chat_id');
+    }
+
+    public function pipraPayBaseUrl(): ?string
+    {
+        $url = $this->filled('piprapay_base_url') ?? $this->configString('services.piprapay.base_url');
+
+        return $url === null ? null : rtrim($url, '/');
+    }
+
+    public function pipraPayApiKey(): ?string
+    {
+        return $this->secret('piprapay_api_key') ?? $this->configString('services.piprapay.api_key');
+    }
+
     public function downloadLinkHours(): int
     {
         return $this->positiveInteger('download_link_hours', 6);
@@ -118,7 +213,23 @@ class SiteSettings
         return is_numeric($value) && (int) $value > 0 ? (int) $value : $default;
     }
 
+    private function filled(string $name): ?string
+    {
+        $value = $this->get($name);
+
+        return $value === null || trim($value) === '' ? null : $value;
+    }
+
+    private function configString(string $key): ?string
+    {
+        $value = config($key);
+
+        return is_string($value) && trim($value) !== '' ? $value : null;
+    }
+
     /**
+     * Saves the given settings. SECRETS are encrypted with APP_KEY before they are stored.
+     *
      * @param  array<string, string|null>  $values
      */
     public function save(array $values): void
@@ -126,6 +237,10 @@ class SiteSettings
         $rows = [];
 
         foreach ($values as $name => $value) {
+            if (in_array($name, self::SECRETS, true) && filled($value)) {
+                $value = Crypt::encryptString($value);
+            }
+
             $rows[] = ['name' => $name, 'value' => $value];
         }
 

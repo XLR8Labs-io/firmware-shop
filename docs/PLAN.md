@@ -205,6 +205,13 @@ _(Claude Code: record changes to this plan here.)_
     - **Still to check on the live server:** whether LiteSpeed streams `/dl` responses or buffers them, and how many downloads at once the account's CloudLinux entry-process limit allows. Each running download holds one of those processes.
 
 76. **Admin 2FA is optional (owner's decision, replaces #6 and part of #11 and §9).** The owner asked to stop requiring two-factor authentication for admins. The panel now needs `is_admin` and a verified email; an admin who turns 2FA on still gets the challenge at sign-in, because the panel has no login page of its own. After signing in with a password, a two-factor code or a passkey, admins land on `/admin` and everyone else on their dashboard, unless they were on their way to another page (`App\Http\Responses\SignedInResponse`).
+77. **Integration settings moved into the admin panel (owner's request, §10).** The USDT addresses, smallest crypto deposit, TronGrid key, Google service account key and Shared Drive ID, Telegram bot token and chat, and PipraPay address and key are edited under Settings. `SiteSettings` reads each from the database first and falls back to `.env`/config, so local setups and tests keep working. The USDT contract addresses and the BSC RPC node stay in `config/crypto.php`, out of the admins' reach. Because an admin account can now redirect customers' money (and 2FA is optional, #76):
+    - Keys are encrypted with `APP_KEY`, never sent to the browser, and only replaced or removed (an empty field keeps the saved key).
+    - The Settings page sits behind `password.confirm`, which Livewire also applies to its save requests.
+    - A change to any bKash/Nagad number, wallet address, PipraPay or Telegram setting is sent to Telegram synchronously **before** saving, through the old bot and chat, so a changed token can't hide its own change.
+    - The TRON address's Base58Check checksum is verified and the BSC address must be 0x plus 40 hex digits. EIP-55 casing isn't checked, because that needs a Keccak library.
+    - Open invoices don't store the address they were shown, so payments still on their way to an old address aren't found after a change. The field says so.
+    - Saving a new Google key clears the cached access token.
 ---
 
 ## 1. Project summary & locked decisions

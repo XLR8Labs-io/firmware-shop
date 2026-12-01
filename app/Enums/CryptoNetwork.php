@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Services\SiteSettings;
 use Filament\Support\Contracts\HasLabel;
 
 enum CryptoNetwork: string implements HasLabel
@@ -17,8 +18,6 @@ enum CryptoNetwork: string implements HasLabel
 
     public function address(): ?string
     {
-        $address = config("crypto.networks.{$this->value}.address");
-
-        return is_string($address) && $address !== '' ? $address : null;
+        return app(SiteSettings::class)->cryptoAddress($this);
     }
 }

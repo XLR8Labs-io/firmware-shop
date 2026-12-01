@@ -4,6 +4,7 @@ namespace App\Services\Crypto;
 
 use App\Enums\CryptoNetwork;
 use App\Models\CryptoTransfer;
+use App\Services\SiteSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -14,7 +15,7 @@ use RuntimeException;
  */
 class TronScanner
 {
-    public function __construct(private InvoiceMatcher $matcher) {}
+    public function __construct(private InvoiceMatcher $matcher, private SiteSettings $settings) {}
 
     /**
      * @return int How many transfers were seen for the first time.
@@ -46,7 +47,7 @@ class TronScanner
 
         do {
             $response = Http::baseUrl((string) $config['api'])
-                ->withHeaders(array_filter(['TRON-PRO-API-KEY' => $config['api_key'] ?? null]))
+                ->withHeaders(array_filter(['TRON-PRO-API-KEY' => $this->settings->tronGridApiKey()]))
                 ->acceptJson()
                 ->timeout(20)
                 ->retry(3, fn (int $attempt): int => 1000 * 2 ** $attempt, throw: false)

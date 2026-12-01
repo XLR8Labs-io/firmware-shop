@@ -2,6 +2,7 @@
 
 namespace App\Services\Drive;
 
+use App\Services\SiteSettings;
 use Closure;
 use Generator;
 use Google\Auth\Credentials\ServiceAccountCredentials;
@@ -33,9 +34,17 @@ class DriveClient
     private const string FILE_FIELDS = 'id,name,mimeType,size,md5Checksum';
 
     public function __construct(
+        private SiteSettings $settings,
         #[Config('services.google_drive.credentials')] private ?string $credentialsPath,
-        #[Config('services.google_drive.shared_drive_id')] private ?string $sharedDriveId,
     ) {}
+
+    /**
+     * Drops the cached access token, so the next request signs in with a newly saved key.
+     */
+    public static function forgetAccessToken(): void
+    {
+        Cache::forget(self::TOKEN_CACHE_KEY);
+    }
 
     public function metadata(string $fileId): DriveFile
     {
@@ -82,9 +91,11 @@ class DriveClient
         ];
 
         // Drive requires driveId whenever corpora=drive is used.
-        if (filled($this->sharedDriveId)) {
+        $sharedDriveId = $this->settings->googleSharedDriveId();
+
+        if ($sharedDriveId !== null) {
             $query['corpora'] = 'drive';
-            $query['driveId'] = $this->sharedDriveId;
+            $query['driveId'] = $sharedDriveId;
         }
 
         do {
@@ -150,23 +161,32 @@ class DriveClient
      */
     private function credentials(): array
     {
-        if (blank($this->credentialsPath)) {
-            throw new DriveException('Google Drive is not set up: GOOGLE_SA_JSON is empty.');
-        }
-
-        $path = str_starts_with($this->credentialsPath, '/') ? $this->credentialsPath : base_path($this->credentialsPath);
-
-        if (! is_file($path)) {
-            throw new DriveException('Google Drive is not set up: the service account key file named in GOOGLE_SA_JSON was not found.');
-        }
-
-        $credentials = json_decode((string) file_get_contents($path), true);
+        $json = $this->settings->googleServiceAccountJson() ?? $this->credentialsFile();
+        $credentials = json_decode($json, true);
 
         if (! is_array($credentials)) {
             throw new DriveException('Google Drive is not set up: the service account key file is not valid JSON.');
         }
 
         return $credentials;
+    }
+
+    /**
+     * The key file named in GOOGLE_SA_JSON, used when no key was pasted into the admin settings.
+     */
+    private function credentialsFile(): string
+    {
+        if (blank($this->credentialsPath)) {
+            throw new DriveException('Google Drive is not set up: add the service account key in the admin settings.');
+        }
+
+        $path = str_starts_with($this->credentialsPath, '/') ? $this->credentialsPath : base_path($this->credentialsPath);
+
+        if (! is_file($path)) {
+            throw new DriveException('Google Drive is not set up: add the service account key in the admin settings.');
+        }
+
+        return (string) file_get_contents($path);
     }
 
     /**

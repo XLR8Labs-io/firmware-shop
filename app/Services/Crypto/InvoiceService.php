@@ -6,6 +6,7 @@ use App\Enums\CryptoInvoiceStatus;
 use App\Enums\CryptoNetwork;
 use App\Models\CryptoInvoice;
 use App\Models\User;
+use App\Services\SiteSettings;
 use App\Services\Wallet\WalletService;
 use Illuminate\Support\Facades\Cache;
 
@@ -16,13 +17,7 @@ class InvoiceService
      */
     public static function minimumDeposit(): string
     {
-        $minimum = config('crypto.min_deposit');
-
-        if (is_int($minimum)) {
-            return bcadd((string) $minimum, '0', 2);
-        }
-
-        return is_string($minimum) && is_numeric($minimum) ? bcadd($minimum, '0', 2) : '5.00';
+        return app(SiteSettings::class)->cryptoMinimumUsd();
     }
 
     /**

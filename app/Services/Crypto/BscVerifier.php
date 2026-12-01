@@ -2,6 +2,7 @@
 
 namespace App\Services\Crypto;
 
+use App\Enums\CryptoNetwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -55,7 +56,7 @@ class BscVerifier
             if (strtolower((string) ($log['address'] ?? '')) !== $config['contract']
                 || ($topics[0] ?? null) !== self::TRANSFER_TOPIC
                 || count($topics) < 3
-                || '0x'.strtolower(substr($topics[2], -40)) !== $config['address']) {
+                || '0x'.strtolower(substr($topics[2], -40)) !== CryptoNetwork::Bep20->address()) {
                 continue;
             }
 

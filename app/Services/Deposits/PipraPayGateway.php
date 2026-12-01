@@ -7,6 +7,7 @@ use App\Enums\MfsMethod;
 use App\Jobs\SendAdminAlert;
 use App\Models\MfsDeposit;
 use App\Models\User;
+use App\Services\SiteSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -32,7 +33,9 @@ class PipraPayGateway
 
     public static function isEnabled(): bool
     {
-        return filled(config('services.piprapay.base_url')) && filled(config('services.piprapay.api_key'));
+        $settings = app(SiteSettings::class);
+
+        return $settings->pipraPayBaseUrl() !== null && $settings->pipraPayApiKey() !== null;
     }
 
     /**
@@ -228,13 +231,15 @@ class PipraPayGateway
 
     private function isPipraPayUrl(string $url): bool
     {
-        return str_starts_with($url, rtrim((string) config('services.piprapay.base_url'), '/').'/');
+        return str_starts_with($url, app(SiteSettings::class)->pipraPayBaseUrl().'/');
     }
 
     private function client(): PendingRequest
     {
-        return Http::baseUrl(rtrim((string) config('services.piprapay.base_url'), '/'))
-            ->withHeaders(['MHS-PIPRAPAY-API-KEY' => (string) config('services.piprapay.api_key')])
+        $settings = app(SiteSettings::class);
+
+        return Http::baseUrl((string) $settings->pipraPayBaseUrl())
+            ->withHeaders(['MHS-PIPRAPAY-API-KEY' => (string) $settings->pipraPayApiKey()])
             ->acceptJson()
             ->asJson()
             ->timeout(15);

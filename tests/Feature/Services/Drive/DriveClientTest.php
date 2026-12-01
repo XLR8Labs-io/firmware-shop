@@ -2,6 +2,7 @@
 
 use App\Services\Drive\DriveClient;
 use App\Services\Drive\DriveException;
+use App\Services\SiteSettings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -84,7 +85,7 @@ test('a missing key file stops with a message saying what to set', function () {
     Http::preventStrayRequests();
 
     expect(fn () => app(DriveClient::class)->metadata('1AbCdEfGhIjK'))
-        ->toThrow(DriveException::class, 'GOOGLE_SA_JSON');
+        ->toThrow(DriveException::class, 'add the service account key in the admin settings');
 });
 
 test('a file Google cannot find gives a message an admin can act on', function () {
@@ -94,4 +95,17 @@ test('a file Google cannot find gives a message an admin can act on', function (
 
     expect(fn () => app(DriveClient::class)->metadata('1AbCdEfGhIjK'))
         ->toThrow(DriveException::class, 'Google Drive could not find that file or folder.');
+});
+
+test('a service account key saved in the admin settings is used instead of the key file', function () {
+    fakeGoogleDrive([
+        'www.googleapis.com/drive/v3/files/*' => Http::response(['id' => '1AbCdEfGhIjK', 'name' => 'A155F.zip', 'mimeType' => 'application/zip', 'size' => '10', 'md5Checksum' => 'abc']),
+    ]);
+    $keyJson = (string) file_get_contents((string) config('services.google_drive.credentials'));
+    config(['services.google_drive.credentials' => '/no/such/google-sa.json']);
+    app(SiteSettings::class)->save(['google_service_account_json' => $keyJson, 'google_shared_drive_id' => 'drive-from-settings']);
+
+    expect(app(DriveClient::class)->metadata('1AbCdEfGhIjK')->name)->toBe('A155F.zip');
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://oauth2.googleapis.com/token'));
 });

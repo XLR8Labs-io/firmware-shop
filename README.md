@@ -29,13 +29,17 @@ You need PHP 8.3 or newer with the `bcmath`, `intl` and `pdo_mysql` extensions, 
 
 `composer test` runs Pint, PHPStan and the test suite. Tests use the `it_firmware_test` database.
 
+## Integrations are set in the admin panel
+
+The Google Drive key, USDT wallet addresses, TronGrid key, Telegram alerts and PipraPay are set under **Settings** in the admin panel. A value saved there takes precedence over the matching `.env` value. Keys are stored encrypted with `APP_KEY` and are never shown again, only replaced or removed. The Settings page asks for the admin's password again. Every change to a payment number, wallet address, PipraPay or Telegram setting is reported to the admins' Telegram chat set before the change.
+
 ## Google Drive
 
 Files live in a Google Workspace Shared Drive and are read by a service account:
 
 1. In Google Cloud Console, enable the Google Drive API, create a service account and download its JSON key.
 2. Add the service account's email to the Shared Drive as a Viewer.
-3. Put the key at `storage/app/private/google-sa.json` (or set `GOOGLE_SA_JSON` to its path) and set `GOOGLE_SHARED_DRIVE_ID`. The key is git-ignored; never put it under `public/`.
+3. In the admin panel's Settings, paste the key file's contents under **Google Drive** and enter the Shared Drive ID. For local development you can instead put the key at `storage/app/private/google-sa.json` (or set `GOOGLE_SA_JSON` to its path) and set `GOOGLE_SHARED_DRIVE_ID`. The key file is git-ignored; never put it under `public/`.
 
 In the admin panel, **Drive imports** brings a Drive folder's folders and files into the catalogue as drafts, and a product's **Drive link or file ID** field fills in the file details from a share link. Imports run on the queue, so a queue worker must be running.
 
@@ -46,7 +50,7 @@ Manual deposits work without this: customers send money and enter the TrxID, and
 1. Install PipraPay on its own subdomain, such as `pay.example.com`, and add the bKash and Nagad gateways you use.
 2. In PipraPay, create an API key with the **Create Payment** and **Verify Payment** scopes.
 3. Add the store's domain under **Domains**; PipraPay refuses return and webhook addresses on other domains.
-4. Set `PIPRAPAY_BASE_URL` (such as `https://pay.example.com`) and `PIPRAPAY_API_KEY`.
+4. Enter its address (such as `https://pay.example.com`) and the API key under **PipraPay** in the admin panel's Settings.
 
 PipraPay's webhooks are not signed, so the store never trusts them: every payment is checked again with PipraPay before anything is credited. The scheduler re-checks unfinished payments every 10 minutes. Payments that don't match their deposit stay in the bKash and Nagad queue with a note for an admin.
 
@@ -54,10 +58,10 @@ PipraPay's webhooks are not signed, so the store never trusts them: every paymen
 
 Customers can pay in USDT on TRON (TRC20) or BNB Smart Chain (BEP20). Each deposit gets its own amount, such as 10.37 USDT, so the amount alone shows who paid.
 
-- Set `CRYPTO_TRON_ADDRESS` and `CRYPTO_BSC_ADDRESS` to the store's own wallet addresses. Use self-custody wallets, not exchange deposit addresses. Only public addresses go here; never put a private key or seed phrase on the server. If a network has no address, its tab tells customers it isn't available.
-- TRON payments are found automatically every minute through TronGrid. Get a free API key at trongrid.io and set `TRONGRID_API_KEY`. This needs the scheduler running.
+- Enter the store's own wallet addresses under **USDT** in the admin panel's Settings. The TRON address's checksum is verified, so a typo is refused. Use self-custody wallets, not exchange deposit addresses. Only public addresses go here; never put a private key or seed phrase on the server. If a network has no address, its tab tells customers it isn't available.
+- TRON payments are found automatically every minute through TronGrid. Get a free API key at trongrid.io and enter it in the same section. This needs the scheduler running.
 - BEP20 payments are confirmed when the customer pastes their transaction hash. The hash is checked on a public BSC node (`BSC_RPC_URL`).
-- `CRYPTO_MIN_USD` sets the smallest deposit.
+- The smallest deposit is set there too; it is $5 until changed.
 - Payments that match no deposit, such as an underpayment, appear under **Crypto transfers** in the admin panel. An admin can assign one to a customer from there.
 
 ## Content
@@ -72,7 +76,7 @@ The admin panel's **Content** group has announcements, blog posts, pages, file r
 
 Customers' deposit emails need a real mail setup (`MAIL_MAILER` and friends) and the queue worker.
 
-Set `TELEGRAM_BOT_TOKEN` (from @BotFather) and `TELEGRAM_ADMIN_CHAT_ID` to receive admin alerts, for example when Google limits a file's downloads. Alerts are sent by the queue worker. Leave both empty to turn alerts off.
+Enter a bot token (from @BotFather) and the admin chat ID under **Telegram alerts** in the admin panel's Settings to receive admin alerts, for example when Google limits a file's downloads. Alerts are sent by the queue worker. Leave them empty to turn alerts off.
 
 ## Deployment
 

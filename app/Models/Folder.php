@@ -114,9 +114,12 @@ class Folder extends Model
             ->values();
     }
 
-    public function imageUrl(): ?string
+    /**
+     * The image the admin uploaded, or the default folder icon when there is none.
+     */
+    public function imageUrl(): string
     {
-        return $this->image_path === null ? null : Storage::disk('public')->url($this->image_path);
+        return $this->image_path === null ? asset('icons/folder.svg') : Storage::disk('public')->url($this->image_path);
     }
 
     protected function slugSource(): string

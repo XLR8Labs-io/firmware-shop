@@ -2,6 +2,7 @@
 
 use App\Models\Folder;
 use App\Models\Product;
+use Illuminate\Support\Facades\Storage;
 
 test('a folder page shows its visible folders and files with a breadcrumb', function () {
     $samsung = Folder::factory()->create(['name' => 'Samsung']);
@@ -18,6 +19,18 @@ test('a folder page shows its visible folders and files with a breadcrumb', func
         ->assertSee('A Series Tool')
         ->assertDontSee('Unreleased Model')
         ->assertDontSee('Draft Tool');
+});
+
+test('folders without an uploaded image show the default folder icon', function () {
+    $samsung = Folder::factory()->create(['name' => 'Samsung', 'image_path' => 'folders/samsung.png']);
+    $galaxyA = Folder::factory()->inside($samsung)->create(['name' => 'Galaxy A Series']);
+
+    $this->get(route('folders.show', $samsung))
+        ->assertSee('src="'.Storage::disk('public')->url('folders/samsung.png').'"', escape: false)
+        ->assertSee('src="'.asset('icons/folder.svg').'"', escape: false);
+
+    $this->get(route('folders.show', $galaxyA))
+        ->assertSee('src="'.asset('icons/folder.svg').'"', escape: false);
 });
 
 test('hidden folders and everything inside them are not found', function () {

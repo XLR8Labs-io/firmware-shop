@@ -3,9 +3,7 @@
         <div class="space-y-3">
             <x-breadcrumbs :folders="$breadcrumbs" />
             <div class="flex items-center gap-4">
-                @if ($folder->image_path)
-                    <img src="{{ $folder->imageUrl() }}" alt="" class="size-14 shrink-0 rounded object-contain">
-                @endif
+                <img src="{{ $folder->imageUrl() }}" alt="" class="size-14 shrink-0 rounded object-contain">
                 <h1 class="text-2xl font-semibold break-words">{{ $folder->name }}</h1>
             </div>
             @if ($folder->description)

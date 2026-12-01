@@ -2,6 +2,7 @@
 
 ## 2 December 2026
 
+- Folders without an uploaded image now show a yellow folder icon, on the home page, in folder lists and on the folder's own page.
 - The store's USDT wallet addresses, the Google Drive key, Telegram alerts and PipraPay can now be set on the Settings page of the admin panel. Keys and passwords are stored encrypted and never shown again. A mistyped TRON address is refused.
 - To protect customers' money, the Settings page asks for your password again, and every change to a payment number, wallet address or alert setting is reported in Telegram.
 - Admins no longer have to turn on two-factor sign-in before they can open the admin panel. It is still available, and recommended, under Settings → Security.

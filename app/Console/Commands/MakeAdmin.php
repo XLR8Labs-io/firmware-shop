@@ -26,7 +26,7 @@ class MakeAdmin extends Command
 
         $user->forceFill(['is_admin' => true])->save();
 
-        $this->components->info("{$user->email} is now an admin. They must turn on two-factor authentication before they can open the admin panel.");
+        $this->components->info("{$user->email} is now an admin. They can open the admin panel at /admin.");
 
         return self::SUCCESS;
     }

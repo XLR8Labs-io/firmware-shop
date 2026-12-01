@@ -57,7 +57,7 @@ expect()->extend('toBeOne', function () {
  */
 function actingAsAdmin(): User
 {
-    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $admin = User::factory()->admin()->create();
 
     test()->actingAs($admin);
 

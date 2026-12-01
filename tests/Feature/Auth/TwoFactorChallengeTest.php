@@ -26,3 +26,15 @@ test('two factor challenge can be rendered', function () {
         'password' => 'password',
     ])->assertRedirect(route('two-factor.login'));
 });
+
+test('admins land on the admin panel after the two factor challenge', function () {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+
+    $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+        ->assertRedirect(route('filament.admin.pages.dashboard'));
+
+    $this->assertAuthenticatedAs($admin);
+});

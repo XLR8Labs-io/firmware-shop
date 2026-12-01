@@ -204,6 +204,7 @@ _(Claude Code: record changes to this plan here.)_
     - **`short_open_tag` is on** in the host's PHP. Blade separates template text from code with PHP's own tokenizer, so a literal `<?xml` in a view was read as code and left uncompiled, and the sitemap and RSS feed returned 500. The XML declarations are now built as `'<'.'?xml …'`, and a test keeps short `<?` tags out of every view.
     - **Still to check on the live server:** whether LiteSpeed streams `/dl` responses or buffers them, and how many downloads at once the account's CloudLinux entry-process limit allows. Each running download holds one of those processes.
 
+76. **Admin 2FA is optional (owner's decision, replaces #6 and part of #11 and §9).** The owner asked to stop requiring two-factor authentication for admins. The panel now needs `is_admin` and a verified email; an admin who turns 2FA on still gets the challenge at sign-in, because the panel has no login page of its own. After signing in with a password, a two-factor code or a passkey, admins land on `/admin` and everyone else on their dashboard, unless they were on their way to another page (`App\Http\Responses\SignedInResponse`).
 ---
 
 ## 1. Project summary & locked decisions

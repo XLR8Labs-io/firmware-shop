@@ -1,5 +1,10 @@
 # Changelog
 
+## 2 December 2026
+
+- Admins no longer have to turn on two-factor sign-in before they can open the admin panel. It is still available, and recommended, under Settings → Security.
+- Admins go straight to the admin panel after signing in.
+
 ## 1 December 2026
 
 - The site can now be put live on the store's cPanel hosting. A new version is installed from the developer's computer in one step. The database is backed up before every update, and if an update goes wrong, the site keeps running the previous version.

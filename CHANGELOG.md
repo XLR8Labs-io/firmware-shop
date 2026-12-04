@@ -1,5 +1,9 @@
 # Changelog
 
+## 4 December 2026
+
+- The Telegram section of the admin Settings has a "Send test message" button, so admins can check that alerts reach their chat. If Telegram refuses the message, the reason is shown.
+
 ## 2 December 2026
 
 - Folders without an uploaded image now show a yellow folder icon, on the home page, in folder lists and on the folder's own page.

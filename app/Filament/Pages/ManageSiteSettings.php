@@ -21,8 +21,11 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -155,7 +158,15 @@ class ManageSiteSettings extends Page
                             ]),
                         ]),
                     Section::make('Telegram alerts')
+                        ->key('telegram')
                         ->description('Admins get a message about new deposits, failed backups and server errors.')
+                        ->afterHeader([
+                            Action::make('sendTelegramTest')
+                                ->label('Send test message')
+                                ->icon(Heroicon::OutlinedPaperAirplane)
+                                ->link()
+                                ->action(fn () => $this->sendTelegramTest()),
+                        ])
                         ->schema([
                             $this->secretInput('telegram_bot_token', 'Bot token', 'From @BotFather.', rules: ['regex:/^\d{5,15}:[A-Za-z0-9_-]{30,50}$/']),
                             TextInput::make('telegram_admin_chat_id')
@@ -254,6 +265,50 @@ class ManageSiteSettings extends Page
         Notification::make()
             ->success()
             ->title('Settings saved')
+            ->send();
+    }
+
+    /**
+     * Sends a message with the saved Telegram settings, the same way alerts are sent.
+     */
+    private function sendTelegramTest(): void
+    {
+        $settings = app(SiteSettings::class);
+
+        if (blank($settings->telegramBotToken()) || blank($settings->telegramAdminChatId())) {
+            Notification::make()
+                ->warning()
+                ->title('Save the bot token and chat ID first')
+                ->send();
+
+            return;
+        }
+
+        try {
+            SendAdminAlert::dispatchSync("Test message from the {$settings->siteName()} admin panel. Admin alerts will arrive in this chat.");
+        } catch (RequestException $error) {
+            Notification::make()
+                ->danger()
+                ->title('Telegram refused the message')
+                ->body(Str::limit((string) ($error->response->json('description') ?? 'Unknown error'), 200).'. Check that you pressed Start in the chat with your bot, and that the bot token and chat ID are right.')
+                ->persistent()
+                ->send();
+
+            return;
+        } catch (ConnectionException) {
+            Notification::make()
+                ->danger()
+                ->title('Could not reach Telegram')
+                ->body('Try again in a minute.')
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->success()
+            ->title('Test message sent')
+            ->body('Check the Telegram chat.')
             ->send();
     }
 

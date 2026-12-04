@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Crypto\InvoiceService;
 use App\Services\Deposits\PipraPayGateway;
 use App\Services\SiteSettings;
+use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -208,4 +210,45 @@ test('saving settings that do not route payments sends no alert', function () {
         ->assertHasNoFormErrors();
 
     Http::assertNothingSent();
+});
+
+test('a test message is sent with the saved Telegram settings', function () {
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+    app(SiteSettings::class)->save(['telegram_bot_token' => '111111:'.str_repeat('a', 35), 'telegram_admin_chat_id' => '-100200']);
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test(ManageSiteSettings::class)
+        ->callAction(TestAction::make('sendTelegramTest')->schemaComponent('telegram', schema: 'form'))
+        ->assertNotified('Test message sent');
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://api.telegram.org/bot111111:')
+        && $request['chat_id'] === '-100200'
+        && str_contains($request['text'], 'Test message'));
+});
+
+test('the Telegram test asks for the settings to be saved first', function () {
+    Http::fake();
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test(ManageSiteSettings::class)
+        ->callAction(TestAction::make('sendTelegramTest')->schemaComponent('telegram', schema: 'form'))
+        ->assertNotified('Save the bot token and chat ID first');
+
+    Http::assertNothingSent();
+});
+
+test("the Telegram test shows Telegram's reason when the message is refused", function () {
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => false, 'error_code' => 400, 'description' => 'Bad Request: chat not found'], 400)]);
+    app(SiteSettings::class)->save(['telegram_bot_token' => '111111:'.str_repeat('a', 35), 'telegram_admin_chat_id' => '12345']);
+    $this->actingAs(User::factory()->admin()->create());
+
+    Livewire::test(ManageSiteSettings::class)
+        ->callAction(TestAction::make('sendTelegramTest')->schemaComponent('telegram', schema: 'form'))
+        ->assertNotified(
+            Notification::make()
+                ->danger()
+                ->title('Telegram refused the message')
+                ->body('Bad Request: chat not found. Check that you pressed Start in the chat with your bot, and that the bot token and chat ID are right.')
+                ->persistent(),
+        );
 });

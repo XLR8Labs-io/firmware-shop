@@ -2,6 +2,7 @@
 
 use App\Enums\ProductStatus;
 use App\Filament\Resources\Products\Pages\CreateProduct;
+use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Folder;
@@ -146,4 +147,30 @@ test('a Google Docs link is refused because there is no file to download', funct
         ->fillForm(['drive_link' => 'https://docs.google.com/document/d/1AbCdEfGhIjK/edit'])
         ->assertNotified('That is a folder or a Google Docs file, not a file people can download.')
         ->assertSchemaStateSet(['drive_file_id' => null, 'title' => null]);
+});
+
+test('editing a product keeps its Drive file and password', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $product = Product::factory()->create([
+        'drive_file_id' => '1AbC-dEf_123',
+        'mirror_drive_file_id' => '1MiRRoR_456',
+        'file_password' => 'it-firmware.com',
+    ]);
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->assertSchemaStateSet([
+            'drive_file_id' => '1AbC-dEf_123',
+            'mirror_drive_file_id' => '1MiRRoR_456',
+            'file_password' => 'it-firmware.com',
+        ])
+        ->fillForm(['status' => ProductStatus::Published->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $product->refresh();
+
+    expect($product->status)->toBe(ProductStatus::Published)
+        ->and($product->drive_file_id)->toBe('1AbC-dEf_123')
+        ->and($product->mirror_drive_file_id)->toBe('1MiRRoR_456')
+        ->and($product->file_password)->toBe('it-firmware.com');
 });

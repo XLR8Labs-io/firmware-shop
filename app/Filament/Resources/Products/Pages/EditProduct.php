@@ -12,6 +12,20 @@ class EditProduct extends EditRecord
     protected static string $resource = ProductResource::class;
 
     /**
+     * The Drive file IDs and the file password are hidden on the model so they never reach
+     * customers. Admins edit them here, so they are loaded into the form on purpose.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $product = $this->getRecord();
+
+        return [...$data, ...$product->only($product->getHidden())];
+    }
+
+    /**
      * No permanent delete: purchases and download logs will keep pointing at the product.
      */
     protected function getHeaderActions(): array

@@ -219,3 +219,14 @@ test('a download that could not start does not keep its place', function () {
     $this->get($link)->assertStatus(503);
     $this->get($link)->assertStatus(503);
 });
+
+test('a response over 500 MB is sent without its length, which the web server would refuse', function () {
+    $product = Product::factory()->published()->create(['drive_file_id' => 'big-file']);
+    fakeDriveFiles(['big-file' => [200, 'firmware', ['Content-Length' => '524288001']]]);
+    $link = downloadLinkFor(User::factory()->create(), $product);
+
+    $response = $this->get($link)->assertOk();
+
+    expect($response->headers->has('Content-Length'))->toBeFalse()
+        ->and($response->streamedContent())->toBe('firmware');
+});

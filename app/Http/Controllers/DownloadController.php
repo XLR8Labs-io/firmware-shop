@@ -24,6 +24,8 @@ use Throwable;
 
 class DownloadController extends Controller
 {
+    private const int LARGEST_ANNOUNCED_LENGTH = 500 * 1024 * 1024;
+
     /**
      * The Download button: checks the customer may have the file, then sends them
      * to a short-lived link that works without a session (download managers, phones).
@@ -113,7 +115,7 @@ class DownloadController extends Controller
             'Content-Type' => 'application/octet-stream',
             'Content-Disposition' => HeaderUtils::makeDisposition('attachment', $link->product->file_name, $this->asciiFileName($link->product->file_name)),
             'Accept-Ranges' => 'bytes',
-            'Content-Length' => $fromDrive->header('Content-Length'),
+            'Content-Length' => $this->lengthToAnnounce($fromDrive->header('Content-Length')),
             'Content-Range' => $fromDrive->header('Content-Range'),
             'Cache-Control' => 'private, no-store',
         ]);
@@ -169,6 +171,16 @@ class DownloadController extends Controller
         $response = $drive->openStream($mirror, $range);
 
         return DriveException::isQuotaLimit($response) ? [null, 'mirror'] : [$response, 'mirror'];
+    }
+
+    /**
+     * The live web server (LiteSpeed) answers 413 to any response that announces more
+     * than 500 MB, so a larger body is sent without its length. A ranged response still
+     * tells the client the size through Content-Range.
+     */
+    private function lengthToAnnounce(string $length): ?string
+    {
+        return (int) $length > self::LARGEST_ANNOUNCED_LENGTH ? null : $length;
     }
 
     private function asciiFileName(string $fileName): string

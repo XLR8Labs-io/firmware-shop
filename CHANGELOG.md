@@ -3,6 +3,8 @@
 ## 29 December 2026
 
 - The site now limits how many downloads run at the same time, so the store, sign-in and payments stay fast when many customers download at once. By default it serves 6 downloads in total and 2 per customer; others are asked to wait a few minutes. Both numbers can be changed in the admin Settings.
+- Found on the live server: the hosting company's web server refuses any single download over 500 MB. Until that is lifted, a larger file shows a clear "too large for our server right now" page instead of a broken or cut-off download. Files up to 500 MB are not affected.
+- A cancelled download now frees its place straight away, so the customer can start again without waiting.
 - Fixed: the copy button on the Drive imports list copied a shortened folder ID. It now copies the whole ID.
 - Fixed: a file could not be edited or published from its own page in the admin panel, because its Drive file ID came up empty. Editing also no longer risks clearing a saved file password.
 - The Google Drive settings now explain that files can be in a normal Drive folder shared with the store, not only in a Shared Drive.

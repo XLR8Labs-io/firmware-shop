@@ -1,5 +1,9 @@
 # Changelog
 
+## 29 December 2026
+
+- The site now always opens on its secure address: `http://` and `www.` links are sent on to `https://it-firmware.com`.
+
 ## 4 December 2026
 
 - The Telegram section of the admin Settings has a "Send test message" button, so admins can check that alerts reach their chat. If Telegram refuses the message, the reason is shown.

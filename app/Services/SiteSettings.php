@@ -195,6 +195,19 @@ class SiteSettings
     }
 
     /**
+     * Downloads the whole site serves at the same time. Each one holds a PHP process.
+     */
+    public function maxDownloadsAtOnce(): int
+    {
+        return $this->positiveInteger('download_max_at_once', 12);
+    }
+
+    public function maxDownloadsAtOncePerCustomer(): int
+    {
+        return $this->positiveInteger('download_max_at_once_per_user', 2);
+    }
+
+    /**
      * @return array<string, string|null>
      */
     public function all(): array

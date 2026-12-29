@@ -140,9 +140,9 @@ test('a link used from too many places is refused and the admins are alerted', f
     fakeDriveFiles(['primary-id' => [200, 'X']]);
     $link = downloadLinkFor(User::factory()->create(), $product);
 
-    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->get($link)->assertOk();
-    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->get($link)->assertOk();
-    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->get($link)->assertOk();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->get($link)->assertOk()->streamedContent();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->get($link)->assertOk()->streamedContent();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->get($link)->assertOk()->streamedContent();
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.3'])->get($link)->assertForbidden();
 
     Queue::assertPushed(SendAdminAlert::class, fn (SendAdminAlert $job): bool => str_contains($job->message, 'too many IPs'));
@@ -173,4 +173,49 @@ test('when no copy can be downloaded the customer sees a busy page and the admin
     expect(DownloadLog::query()->sole()->status)->toBe(DownloadStatus::QuotaExceeded)
         ->and($product->refresh()->download_count)->toBe(0);
     Queue::assertPushed(SendAdminAlert::class, fn (SendAdminAlert $job): bool => str_contains($job->message, 'Popular Firmware'));
+});
+
+test('a customer cannot run more downloads at once than allowed, until one finishes', function () {
+    app(SiteSettings::class)->save(['download_max_at_once_per_user' => '1']);
+    $product = Product::factory()->published()->create(['drive_file_id' => 'primary-id']);
+    fakeDriveFiles(['primary-id' => [200, 'FIRMWARE-BYTES', ['Content-Length' => '14']]]);
+    $link = downloadLinkFor(User::factory()->create(), $product);
+
+    $running = $this->get($link)->assertOk();
+
+    $this->get($link)
+        ->assertStatus(429)
+        ->assertHeader('Retry-After', '60')
+        ->assertSee('You already have a download running.');
+
+    $running->streamedContent();
+
+    $this->get($link)->assertOk();
+});
+
+test('when the site is serving as many downloads as allowed, other customers are asked to wait', function () {
+    app(SiteSettings::class)->save(['download_max_at_once' => '1', 'download_max_at_once_per_user' => '1']);
+    $product = Product::factory()->published()->create(['drive_file_id' => 'primary-id']);
+    fakeDriveFiles(['primary-id' => [200, 'FIRMWARE-BYTES', ['Content-Length' => '14']]]);
+    $firstLink = downloadLinkFor(User::factory()->create(), $product);
+    $secondLink = downloadLinkFor(User::factory()->create(), $product);
+
+    $running = $this->get($firstLink)->assertOk();
+
+    $this->get($secondLink)->assertStatus(429)->assertSee('Many customers are downloading right now.');
+
+    $running->streamedContent();
+
+    // The refused customer's own slot was given back, so they can start now.
+    $this->get($secondLink)->assertOk();
+});
+
+test('a download that could not start does not keep its place', function () {
+    app(SiteSettings::class)->save(['download_max_at_once_per_user' => '1']);
+    $product = Product::factory()->published()->create(['drive_file_id' => 'primary-id']);
+    fakeDriveFiles(['primary-id' => [403, quotaExceededBody(), []]]);
+    $link = downloadLinkFor(User::factory()->create(), $product);
+
+    $this->get($link)->assertStatus(503);
+    $this->get($link)->assertStatus(503);
 });

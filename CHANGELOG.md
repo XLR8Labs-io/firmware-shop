@@ -2,6 +2,7 @@
 
 ## 29 December 2026
 
+- The site now limits how many downloads run at the same time, so the store, sign-in and payments stay fast when many customers download at once. By default it serves 12 downloads in total and 2 per customer; others are asked to wait a few minutes. Both numbers can be changed in the admin Settings.
 - Fixed: a file could not be edited or published from its own page in the admin panel, because its Drive file ID came up empty. Editing also no longer risks clearing a saved file password.
 - The Google Drive settings now explain that files can be in a normal Drive folder shared with the store, not only in a Shared Drive.
 - The site now always opens on its secure address: `http://` and `www.` links are sent on to `https://it-firmware.com`.

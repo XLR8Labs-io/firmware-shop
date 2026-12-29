@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Downloads\DownloadNotAllowed;
 use App\Services\Downloads\DownloadService;
+use App\Services\Downloads\DownloadSlots;
 use App\Services\Drive\DriveClient;
 use App\Services\Drive\DriveException;
 use App\Services\SiteSettings;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class DownloadController extends Controller
 {
@@ -41,7 +43,7 @@ class DownloadController extends Controller
      * Streams the file from Google Drive through this server, passing Range through
      * so downloads can resume and download managers can fetch parts in parallel.
      */
-    public function stream(Request $request, string $token, DriveClient $drive, SiteSettings $settings): Response
+    public function stream(Request $request, string $token, DriveClient $drive, SiteSettings $settings, DownloadSlots $slots): Response
     {
         $link = DownloadToken::query()->with(['product', 'log', 'user'])->where('token', $token)->first();
 
@@ -60,9 +62,31 @@ class DownloadController extends Controller
         $range = $request->header('Range');
         $range = is_string($range) && preg_match('/^bytes=\d*-\d*(,\s*\d*-\d*)*$/', $range) === 1 ? $range : null;
 
+        // A HEAD request sends no file, so it needs no slot.
+        try {
+            $held = $request->isMethod('HEAD') ? [] : $slots->acquire($link->user_id);
+        } catch (DownloadNotAllowed $exception) {
+            return response()->view('downloads.wait', ['reason' => __($exception->getMessage())], 429, ['Retry-After' => '60']);
+        }
+
+        try {
+            return $this->streamFromDrive($drive, $settings, $slots, $link, $range, $held);
+        } catch (Throwable $exception) {
+            $slots->release($held);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $held  the download slots this request holds; released when the stream ends
+     */
+    private function streamFromDrive(DriveClient $drive, SiteSettings $settings, DownloadSlots $slots, DownloadToken $link, ?string $range, array $held): Response
+    {
         [$fromDrive, $usedFile] = $this->openFromDrive($drive, $link, $range);
 
         if ($fromDrive === null) {
+            $slots->release($held);
             $link->log?->update(['status' => DownloadStatus::QuotaExceeded]);
             SendAdminAlert::dispatch("Google Drive's download quota was reached for \"{$link->product->title}\" (product #{$link->product_id})".($link->product->mirror_drive_file_id ? ' and its mirror.' : '. It has no mirror file.'));
 
@@ -70,6 +94,8 @@ class DownloadController extends Controller
         }
 
         if ($fromDrive->status() === 416) {
+            $slots->release($held);
+
             return response('', 416, array_filter(['Content-Range' => $fromDrive->header('Content-Range')]));
         }
 
@@ -92,10 +118,11 @@ class DownloadController extends Controller
             'Cache-Control' => 'private, no-store',
         ]);
 
-        return new StreamedResponse(function () use ($fromDrive, $link): void {
+        return new StreamedResponse(function () use ($fromDrive, $link, $slots, $held): void {
             set_time_limit(0);
             $body = $fromDrive->toPsrResponse()->getBody();
             $sent = 0;
+            $renewedAt = time();
 
             try {
                 while (! $body->eof() && ! connection_aborted()) {
@@ -103,8 +130,14 @@ class DownloadController extends Controller
                     $sent += strlen($chunk);
                     echo $chunk;
                     flush();
+
+                    if (time() - $renewedAt >= 60) {
+                        $slots->renew($held);
+                        $renewedAt = time();
+                    }
                 }
             } finally {
+                $slots->release($held);
                 DownloadToken::query()->whereKey($link->id)->increment('bytes_served', $sent);
             }
         }, $fromDrive->status(), $headers);

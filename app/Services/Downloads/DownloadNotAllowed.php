@@ -25,4 +25,16 @@ class DownloadNotAllowed extends RuntimeException
     {
         return new self("You have reached today's limit of {$limit} downloads. Please try again tomorrow.");
     }
+
+    public static function tooManyAtOnce(int $limit): self
+    {
+        return new self($limit === 1
+            ? 'You already have a download running. Wait for it to finish, then try again.'
+            : "You already have {$limit} downloads running. Wait for one to finish, then try again. If you use a download manager, set it to {$limit} connections.");
+    }
+
+    public static function serverBusy(): self
+    {
+        return new self('Many customers are downloading right now. Please try again in a few minutes.');
+    }
 }

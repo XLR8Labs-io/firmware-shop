@@ -199,7 +199,7 @@ class SiteSettings
      */
     public function maxDownloadsAtOnce(): int
     {
-        return $this->positiveInteger('download_max_at_once', 12);
+        return $this->positiveInteger('download_max_at_once', 6);
     }
 
     public function maxDownloadsAtOncePerCustomer(): int

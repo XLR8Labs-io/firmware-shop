@@ -201,7 +201,7 @@ class ManageSiteSettings extends Page
                                 ->label('Downloads at the same time (whole site)')
                                 ->helperText('Each running download uses one of the hosting plan\'s PHP processes. Keep this well below the plan\'s limit so the store stays fast.')
                                 ->integer()->minValue(1)->maxValue(500)
-                                ->placeholder('12'),
+                                ->placeholder('6'),
                             TextInput::make('download_max_at_once_per_user')
                                 ->label('Downloads at the same time (per customer)')
                                 ->helperText('Download managers open one connection per part, and each counts.')

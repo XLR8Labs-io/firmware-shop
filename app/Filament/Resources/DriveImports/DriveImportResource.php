@@ -43,7 +43,8 @@ class DriveImportResource extends Resource
                 TextColumn::make('drive_folder_id')
                     ->label('Drive folder')
                     ->limit(20)
-                    ->copyable(),
+                    ->copyable()
+                    ->copyableState(fn (DriveImport $record): string => $record->drive_folder_id),
                 TextColumn::make('parentFolder.name')
                     ->label('Into')
                     ->placeholder('Top level'),

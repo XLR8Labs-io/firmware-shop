@@ -52,3 +52,11 @@ test('something that is not a Drive folder link is refused', function () {
     expect(DriveImport::query()->count())->toBe(0);
     Queue::assertNothingPushed();
 });
+
+test('the copy button on an import copies the whole Drive folder ID', function () {
+    actingAsAdmin();
+    DriveImport::factory()->create(['drive_folder_id' => '1ARhIOpy4gqSt-surWswQ7xYz0123456789']);
+
+    Livewire::test(ManageDriveImports::class)
+        ->assertSee("copy('1ARhIOpy4gqSt-surWswQ7xYz0123456789'", escape: false);
+});

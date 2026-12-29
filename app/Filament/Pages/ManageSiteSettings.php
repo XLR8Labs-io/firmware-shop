@@ -140,11 +140,11 @@ class ManageSiteSettings extends Page
                         ])
                         ->columns(2),
                     Section::make('Google Drive')
-                        ->description('The service account that reads the store\'s files. Add its email address to the Shared Drive as a Viewer.')
+                        ->description('The service account that reads the store\'s files. Share the Drive folder that holds the files (or the Shared Drive) with its email address as a Viewer.')
                         ->schema([
                             TextInput::make('google_shared_drive_id')
                                 ->label('Shared Drive ID')
-                                ->helperText('The last part of the Shared Drive\'s address in your browser.')
+                                ->helperText('Only for a Google Workspace Shared Drive: the last part of its address in your browser. Leave empty for a normal Drive folder.')
                                 ->regex('/^[A-Za-z0-9_-]{10,100}$/'),
                             $this->secretInput('google_service_account_json', 'Service account key', 'Paste the whole key file (JSON) downloaded from Google Cloud.', multiline: true, rules: [
                                 // Filament evaluates closures in a rule list, so the validation closure is returned from one.

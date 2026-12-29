@@ -109,3 +109,19 @@ test('a service account key saved in the admin settings is used instead of the k
 
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://oauth2.googleapis.com/token'));
 });
+
+test('without a Shared Drive ID, a folder shared with the service account is listed', function () {
+    fakeGoogleDrive([
+        'www.googleapis.com/drive/v3/files?*' => Http::response(['files' => [['id' => 'file-1', 'name' => 'one.zip', 'mimeType' => 'application/zip']]]),
+    ]);
+    config(['services.google_drive.shared_drive_id' => null]);
+
+    $names = collect(app(DriveClient::class)->listChildren('folder-123'))->map->name->all();
+
+    expect($names)->toBe(['one.zip']);
+
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://www.googleapis.com/drive/v3/files?')
+        && queryOf($request)['q'] === "'folder-123' in parents and trashed = false"
+        && ! array_key_exists('corpora', queryOf($request))
+        && ! array_key_exists('driveId', queryOf($request)));
+});

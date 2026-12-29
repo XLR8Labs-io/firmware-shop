@@ -2,6 +2,7 @@
 
 ## 29 December 2026
 
+- The Google Drive settings now explain that files can be in a normal Drive folder shared with the store, not only in a Shared Drive.
 - The site now always opens on its secure address: `http://` and `www.` links are sent on to `https://it-firmware.com`.
 
 ## 4 December 2026

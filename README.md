@@ -35,11 +35,11 @@ The Google Drive key, USDT wallet addresses, TronGrid key, Telegram alerts and P
 
 ## Google Drive
 
-Files live in a Google Workspace Shared Drive and are read by a service account:
+Files live in Google Drive and are read by a service account. They can be in a normal Drive folder (personal Google accounts) or in a Google Workspace Shared Drive:
 
 1. In Google Cloud Console, enable the Google Drive API, create a service account and download its JSON key.
-2. Add the service account's email to the Shared Drive as a Viewer.
-3. In the admin panel's Settings, paste the key file's contents under **Google Drive** and enter the Shared Drive ID. For local development you can instead put the key at `storage/app/private/google-sa.json` (or set `GOOGLE_SA_JSON` to its path) and set `GOOGLE_SHARED_DRIVE_ID`. The key file is git-ignored; never put it under `public/`.
+2. Share the folder that holds the files with the service account's email as a Viewer. For a Shared Drive, add it as a member instead.
+3. In the admin panel's Settings, paste the key file's contents under **Google Drive** and, only for a Shared Drive, enter the Shared Drive ID. For local development you can instead put the key at `storage/app/private/google-sa.json` (or set `GOOGLE_SA_JSON` to its path) and set `GOOGLE_SHARED_DRIVE_ID`. The key file is git-ignored; never put it under `public/`.
 
 In the admin panel, **Drive imports** brings a Drive folder's folders and files into the catalogue as drafts, and a product's **Drive link or file ID** field fills in the file details from a share link. Imports run on the queue, so a queue worker must be running.
 

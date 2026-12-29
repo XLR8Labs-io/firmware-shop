@@ -120,6 +120,9 @@ class DownloadController extends Controller
 
         return new StreamedResponse(function () use ($fromDrive, $link, $slots, $held): void {
             set_time_limit(0);
+            // Without this PHP stops the script the moment the customer cancels, and the
+            // cleanup below never runs: the download slots would stay taken for minutes.
+            ignore_user_abort(true);
             $body = $fromDrive->toPsrResponse()->getBody();
             $sent = 0;
             $renewedAt = time();
